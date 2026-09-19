@@ -19,6 +19,7 @@ using namespace std;
 
 class Map{
     public:
+        Map(int x = 5, int y = 7): x_map(x), y_map(y) {} 
         bool get_figure_exist(){return figure_exist;}
         bool get_alive(){return alive;}
         void render(){
@@ -430,7 +431,7 @@ class Map{
 
 int main()
 {
-    Map m;
+    Map m(5, 7);
     int const_steps = 10; //Сколько шагов по горизонтали можно сделать сейчас
     int const_timer = 8;
     int timer = const_timer; //Раз в сколько кол-во шагов уменьшается
