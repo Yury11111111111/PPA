@@ -80,14 +80,14 @@ public:
 
         if (cfg.addJwt) data = "header.payload." + toHex(data);
 
-        if (cfg.log) std::cout << "[LOG] Размер: " << data.size() << " байт\n";
+        if (cfg.log) std::cout << "[LOG] Size: " << data.size() << " bytes\n";
 
-        std::cout << "[NETWORK] Отправлено: " << data << "\n";
+        std::cout << "[NETWORK] Sent: " << data << "\n";
 
         if (cfg.metrics) {
             auto end = std::chrono::high_resolution_clock::now();
             auto us = std::chrono::duration_cast<std::chrono::microseconds>(end - start).count();
-            std::cout << "[METRICS] Время: " << us << " мкс\n";
+            std::cout << "[METRICS] Time: " << us << " us\n";
         }
     }
 
@@ -100,15 +100,15 @@ public:
 
         data = "{ \"log\": \"" + escapeJson(data) + "\" }";
 
-        std::cout << "[LOG] Размер: " << data.size() << " байт\n";
-        std::cout << "[NETWORK] Отправлено: " << data << "\n";
+        std::cout << "[LOG] Size: " << data.size() << " bytes\n";
+        std::cout << "[NETWORK] Sent: " << data << "\n";
     }
 };
 
 int main() {
     MonolithicTelemetrySender sender;
 
-    std::cout << "=== Монолит: полный пайплайн ===\n";
+    std::cout << "=== Monolith: full pipeline ===\n";
     TelemetryConfig cfg;
     cfg.validate  = true;
     cfg.toJson    = true;
@@ -122,27 +122,27 @@ int main() {
     try {
         sender.Send("User clicked button AAABBB", cfg);
     } catch (const std::exception& e) {
-        std::cerr << "Ошибка: " << e.what() << "\n";
+        std::cerr << "Error: " << e.what() << "\n";
     }
 
-    std::cout << "\n=== Тест 3: валидация обрывает цепочку ===\n";
+    std::cout << "\n=== Test 3: validation breaks the chain ===\n";
     try {
         sender.Send("ERROR: something went wrong", cfg);
     } catch (const std::exception& e) {
-        std::cerr << "Исключение: " << e.what() << "\n";
+        std::cerr << "Exception: " << e.what() << "\n";
     }
 
-    std::cout << "\n=== Тест 4: rate limit ===\n";
+    std::cout << "\n=== Test 4: rate limit ===\n";
     for (int i = 1; i <= 4; ++i) {
-        std::cout << "-- отправка #" << i << "\n";
+        std::cout << "-- sending #" << i << "\n";
         try {
             sender.Send("ping " + std::to_string(i), cfg);
         } catch (const std::exception& e) {
-            std::cerr << "Исключение: " << e.what() << "\n";
+            std::cerr << "Exception: " << e.what() << "\n";
         }
     }
 
-    std::cout << "\n=== Тест 5: разные каналы без правок класса ===\n";
+    std::cout << "\n=== Test 5: different channels without modifying the class ===\n";
     try {
         std::cout << "[critical] "; 
         TelemetryConfig criticalCfg; criticalCfg.addJwt = true; criticalCfg.encrypt = true; criticalCfg.validate = true;
@@ -151,7 +151,7 @@ int main() {
         std::cout << "[debug]    "; 
         sender.SendForDebug("cache hit");
     } catch (const std::exception& e) {
-        std::cerr << "Ошибка: " << e.what() << "\n";
+        std::cerr << "Error: " << e.what() << "\n";
     }
 
     return 0;

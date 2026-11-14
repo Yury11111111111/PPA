@@ -10,9 +10,9 @@ namespace utils {
         res.reserve(s.size());
         for (char c : s) {
             switch (c) {
-                case '"':  res += "\\\""; break;
-                case '\\': res += "\\\\"; break;
-                default:   res += c;
+            case '"':  res += "\\\""; break;
+            case '\\': res += "\\\\"; break;
+            default:   res += c;
             }
         }
         return res;
@@ -50,8 +50,8 @@ public:
 class NetworkSender : public ITelemetrySender {
 public:
     void send(const std::string& data) override {
-        std::cout << "[NETWORK] Отправлено (" << data.size()
-                  << " байт): " << data << "\n";
+        std::cout << "[NETWORK] Sent (" << data.size()
+            << " bytes): " << data << "\n";
     }
 };
 
@@ -62,7 +62,8 @@ protected:
     std::unique_ptr<ITelemetrySender> wrappee_;
 public:
     explicit SenderDecorator(std::unique_ptr<ITelemetrySender> sender)
-        : wrappee_(std::move(sender)) {}
+        : wrappee_(std::move(sender)) {
+    }
 
     void send(const std::string& data) override { wrappee_->send(data); }
 };
@@ -85,7 +86,8 @@ class RateLimitDecorator : public SenderDecorator {
     int limit_;
 public:
     explicit RateLimitDecorator(std::unique_ptr<ITelemetrySender> sender, int limit = 3)
-        : SenderDecorator(std::move(sender)), limit_(limit) {}
+        : SenderDecorator(std::move(sender)), limit_(limit) {
+    }
 
     void send(const std::string& data) override {
         if (++count_ > limit_) throw std::runtime_error("Rate limit exceeded!");
@@ -136,7 +138,7 @@ class LoggingDecorator : public SenderDecorator {
 public:
     using SenderDecorator::SenderDecorator;
     void send(const std::string& data) override {
-        std::cout << "[LOG] Размер до отправки: " << data.size() << " байт\n";
+        std::cout << "[LOG] Size before sending: " << data.size() << " bytes\n";
         SenderDecorator::send(data);
     }
 };
@@ -150,7 +152,7 @@ public:
         SenderDecorator::send(data);
         auto t1 = std::chrono::high_resolution_clock::now();
         auto us = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count();
-        std::cout << "[METRICS] Время: " << us << " мкс\n";
+        std::cout << "[METRICS] Time: " << us << " us\n";
     }
 };
 
@@ -200,46 +202,48 @@ std::unique_ptr<ITelemetrySender> buildDebugPipeline() {
 }
 
 int main() {
-    std::cout << "=== Тест 1: полный пайплайн ===\n";
+    std::cout << "=== Test 1: full pipeline ===\n";
     {
         auto sender = buildFullPipeline();
         sender->send("User clicked button AAABBB");
     }
 
-    std::cout << "\n=== Тест 2: смена порядка (encrypt -> compress) ===\n";
+    std::cout << "\n=== Test 2: order swap (encrypt -> compress) ===\n";
     {
         auto sender = buildEncryptThenCompressPipeline();
         sender->send("User clicked button AAABBB");
     }
 
-    std::cout << "\n=== Тест 3: валидация обрывает цепочку ===\n";
+    std::cout << "\n=== Test 3: validation breaks the chain ===\n";
     {
         auto sender = buildFullPipeline();
         try {
             sender->send("ERROR: something went wrong");
-        } catch (const std::exception& e) {
-            std::cerr << "Исключение: " << e.what() << "\n";
+        }
+        catch (const std::exception& e) {
+            std::cerr << "Exception: " << e.what() << "\n";
         }
     }
 
-    std::cout << "\n=== Тест 4: rate limit ===\n";
+    std::cout << "\n=== Test 4: rate limit ===\n";
     {
         auto sender = std::make_unique<RateLimitDecorator>(
-                          std::make_unique<NetworkSender>());
+            std::make_unique<NetworkSender>());
         for (int i = 1; i <= 4; ++i) {
-            std::cout << "-- отправка #" << i << "\n";
+            std::cout << "-- sending #" << i << "\n";
             try {
                 sender->send("ping " + std::to_string(i));
-            } catch (const std::exception& e) {
-                std::cerr << "Исключение: " << e.what() << "\n";
+            }
+            catch (const std::exception& e) {
+                std::cerr << "Exception: " << e.what() << "\n";
             }
         }
     }
 
-    std::cout << "\n=== Тест 5: разные каналы без правок декораторов ===\n";
+    std::cout << "\n=== Test 5: different channels without modifying decorators ===\n";
     {
         auto critical = buildCriticalPipeline();
-        auto debug    = buildDebugPipeline();
+        auto debug = buildDebugPipeline();
         std::cout << "[critical] "; critical->send("payment approved");
         std::cout << "[debug]    "; debug->send("cache hit");
     }
