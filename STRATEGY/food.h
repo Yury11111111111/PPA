@@ -41,8 +41,10 @@ inline void remove_expired(std::vector<Dish>& dishes, int now) {
 }
 
 inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
-                     std::size_t index) {
+                     std::size_t index, int& now) {
     std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
+    ++now;
+    std::cout << "На еду ушёл 1 час. Сейчас час " << now << '\n';
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }

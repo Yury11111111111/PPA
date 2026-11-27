@@ -54,7 +54,7 @@ public:
         strategy_ = std::move(strategy);
     }
 
-    void eat(std::vector<Dish>& dishes, int now) {
+    void eat(std::vector<Dish>& dishes, int& now) {
         print_table(name_, dishes, now);
         remove_expired(dishes, now);
         if (dishes.empty()) {
@@ -62,13 +62,13 @@ public:
             return;
         }
         const auto index = strategy_->choose(dishes);
-        eat_dish(name_, dishes, index);
+        eat_dish(name_, dishes, index, now);
     }
 };
 
 int main() {
     auto dishes = make_menu();
-    const int now = 12;
+    int now = 12;
     Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
     std::cout << "\n=== Шаг 1: раньше испортится ===\n";
     cat.eat(dishes, now);
