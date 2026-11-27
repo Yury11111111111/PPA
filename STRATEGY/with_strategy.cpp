@@ -58,7 +58,7 @@ public:
         const bool replacing = static_cast<bool>(strategy_);
         strategy_ = std::move(strategy);
         std::cout << name_ << (replacing ? ": поменял стратегию на " : ": выбираю по стратегии ")
-                  << strategy_->name() << "»\n";
+                  << strategy_->name() << "\n";
     }
 
     void eat(std::vector<Dish>& dishes, int& now) {
