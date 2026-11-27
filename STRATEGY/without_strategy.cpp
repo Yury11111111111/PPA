@@ -10,12 +10,12 @@ class Cat {
 public:
     Cat(std::string name, FoodMode mode)
         : name_(std::move(name)), mode_(mode) {
-        std::cout << name_ << ": выбираю по стратегии «" << mode_name() << "»\n";
+        std::cout << name_ << ": выбираю по стратегии " << mode_name() << "\n";
     }
 
     void set_mode(FoodMode mode) {
         mode_ = mode;
-        std::cout << name_ << ": поменял стратегию на «" << mode_name() << "»\n";
+        std::cout << name_ << ": поменял стратегию на " << mode_name() << "\n";
     }
 
 private:
@@ -64,17 +64,22 @@ public:
 
 int main() {
     auto dishes = make_menu();
-    int now = 12;
+    int now = 9;
+
+    std::cout << "\n=== Завтрак: ===\n";
     Cat cat("Крошик", FoodMode::ExpiresSoonest);
-    std::cout << "\n=== Завтрак: раньше испортится ===\n";
     cat.eat(dishes, now);
+
+    std::cout << "\n=== Обед: ===\n";
     cat.set_mode(FoodMode::Freshest);
-    std::cout << "\n=== Обед: самое свежее ===\n";
     cat.eat(dishes, now);
+
+    std::cout << "\n=== Ужин: ===\n";
     cat.set_mode(FoodMode::Tastiest);
-    std::cout << "\n=== Ужин: самое вкусное ===\n";
     cat.eat(dishes, now);
-    std::cout << "\n=== Ночью: еще один выбор на пустом столе ===\n";
+
+    std::cout << "\n=== Ночью: (еды уже нет) ===\n";
     cat.eat(dishes, now);
+
     return 0;
 }

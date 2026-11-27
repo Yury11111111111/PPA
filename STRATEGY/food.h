@@ -17,7 +17,7 @@ inline std::vector<Dish> make_menu() {
         {"Паштет", 8, 13, 6},
         {"Индейка", 11, 20, 8},
         {"Лосось", 9, 18, 10},
-        {"Вчерашний паштет", 1, 12, 10}
+        {"Вчерашний паштет", 1, 8, 10}
     };
 }
 
@@ -44,7 +44,7 @@ inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
                      std::size_t index, int& now) {
     std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
-    ++now;
-    std::cout << "На еду ушел 1 час. Время: " << now << '\n';
+    now += 4;
+    std::cout << "На еду ушло 4 часа. Время: " << now << '\n';
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }

@@ -57,7 +57,7 @@ public:
         if (!strategy) throw std::invalid_argument("Нужна стратегия выбора еды");
         const bool replacing = static_cast<bool>(strategy_);
         strategy_ = std::move(strategy);
-        std::cout << name_ << (replacing ? ": поменял стратегию на «" : ": выбираю по стратегии «")
+        std::cout << name_ << (replacing ? ": поменял стратегию на " : ": выбираю по стратегии ")
                   << strategy_->name() << "»\n";
     }
 
@@ -75,17 +75,22 @@ public:
 
 int main() {
     auto dishes = make_menu();
-    int now = 12;
+    int now = 9;
+
+    std::cout << "\n=== Завтрак: ===\n";
     Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
-    std::cout << "\n=== Завтрак: раньше испортится ===\n";
     cat.eat(dishes, now);
+
+    std::cout << "\n=== Обед: ===\n";
     cat.set_strategy(std::make_unique<Freshest>());
-    std::cout << "\n=== Обед: самое свежее ===\n";
     cat.eat(dishes, now);
+
+    std::cout << "\n=== Ужин: ===\n";
     cat.set_strategy(std::make_unique<Tastiest>());
-    std::cout << "\n=== Ужин: самое вкусное ===\n";
     cat.eat(dishes, now);
-    std::cout << "\n=== Ночью: еще один выбор на пустом столе ===\n";
+
+    std::cout << "\n=== Ночью: (еды уже нет) ===\n";
     cat.eat(dishes, now);
+
     return 0;
 }
