@@ -77,15 +77,15 @@ int main() {
     auto dishes = make_menu();
     int now = 12;
     Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
-    std::cout << "\n=== Шаг 1: раньше испортится ===\n";
+    std::cout << "\n=== Завтрак: раньше испортится ===\n";
     cat.eat(dishes, now);
     cat.set_strategy(std::make_unique<Freshest>());
-    std::cout << "\n=== Шаг 2: самое свежее ===\n";
+    std::cout << "\n=== Обед: самое свежее ===\n";
     cat.eat(dishes, now);
     cat.set_strategy(std::make_unique<Tastiest>());
-    std::cout << "\n=== Шаг 3: самое вкусное ===\n";
+    std::cout << "\n=== Ужин: самое вкусное ===\n";
     cat.eat(dishes, now);
-    std::cout << "\n=== Шаг 4: ещё один выбор на пустом столе ===\n";
+    std::cout << "\n=== Ночью: еще один выбор на пустом столе ===\n";
     cat.eat(dishes, now);
     return 0;
 }

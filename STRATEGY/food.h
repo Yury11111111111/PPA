@@ -22,8 +22,8 @@ inline std::vector<Dish> make_menu() {
 }
 
 inline void print_table(const std::string& cat, const std::vector<Dish>& dishes, int now) {
-    std::cout << "Стол перед котиком " << cat << " (сейчас час " << now << "):\n";
-    if (dishes.empty()) std::cout << "  Стол пуст.\n";
+    std::cout << "Стол перед " << cat << " (время: " << now << "):\n";
+    if (dishes.empty()) std::cout << "  Пусто.\n";
     for (const auto& dish : dishes) {
         std::cout << "  - " << dish.name
                   << ": приготовлено в " << dish.prepared_at
@@ -45,6 +45,6 @@ inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
     std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
     ++now;
-    std::cout << "На еду ушёл 1 час. Сейчас час " << now << '\n';
+    std::cout << "На еду ушел 1 час. Время: " << now << '\n';
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }
