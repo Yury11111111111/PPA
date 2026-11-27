@@ -55,6 +55,7 @@ public:
     }
 
     void eat(std::vector<Dish>& dishes, int now) {
+        print_table(name_, dishes, now);
         remove_expired(dishes, now);
         if (dishes.empty()) {
             std::cout << name_ << ": есть нечего\n";
@@ -69,14 +70,15 @@ int main() {
     auto dishes = make_menu();
     const int now = 12;
     Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
-    std::cout << "Выбор: раньше испортится\n";
+    std::cout << "\n=== Шаг 1: раньше испортится ===\n";
     cat.eat(dishes, now);
     cat.set_strategy(std::make_unique<Freshest>());
-    std::cout << "Выбор: самое свежее\n";
+    std::cout << "\n=== Шаг 2: самое свежее ===\n";
     cat.eat(dishes, now);
     cat.set_strategy(std::make_unique<Tastiest>());
-    std::cout << "Выбор: самое вкусное\n";
+    std::cout << "\n=== Шаг 3: самое вкусное ===\n";
     cat.eat(dishes, now);
+    std::cout << "\n=== Шаг 4: ещё один выбор на пустом столе ===\n";
     cat.eat(dishes, now);
     return 0;
 }
