@@ -47,7 +47,7 @@ public:
 int main() {
     auto dishes = make_menu();
     const int now = 12;
-    Cat cat("Плюша", FoodMode::ExpiresSoonest);
+    Cat cat("Крошик", FoodMode::ExpiresSoonest);
     std::cout << "Выбор: раньше испортится\n";
     cat.eat(dishes, now);
     cat.set_mode(FoodMode::Freshest);

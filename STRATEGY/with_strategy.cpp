@@ -68,7 +68,7 @@ public:
 int main() {
     auto dishes = make_menu();
     const int now = 12;
-    Cat cat("Плюша", std::make_unique<ExpiresSoonest>());
+    Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
     std::cout << "Выбор: раньше испортится\n";
     cat.eat(dishes, now);
     cat.set_strategy(std::make_unique<Freshest>());

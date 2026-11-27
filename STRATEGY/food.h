@@ -29,7 +29,7 @@ inline void remove_expired(std::vector<Dish>& dishes, int now) {
 
 inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
                      std::size_t index) {
-    std::cout << cat << " скушала: " << dishes.at(index).name << '\n';
+    std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }
