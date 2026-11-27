@@ -1,75 +1,82 @@
-#include "toys.h"
+#include "food.h"
 #include <memory>
+#include <stdexcept>
 #include <utility>
 
-class IPlayStrategy {
+class IFoodStrategy {
 public:
-    virtual ~IPlayStrategy() = default;
-    virtual std::size_t choose(const std::vector<Toy>& available, int position) = 0;
+    virtual ~IFoodStrategy() = default;
+    virtual std::size_t choose(const std::vector<Dish>& dishes) const = 0;
 };
 
-class NearestToy : public IPlayStrategy {
+class ExpiresSoonest : public IFoodStrategy {
 public:
-    std::size_t choose(const std::vector<Toy>& available, int position) override {
-        return std::min_element(available.begin(), available.end(),
-            [position](const Toy& a, const Toy& b) {
-                return std::abs(a.position - position) < std::abs(b.position - position);
-            }) - available.begin();
+    std::size_t choose(const std::vector<Dish>& dishes) const override {
+        return std::min_element(dishes.begin(), dishes.end(),
+            [](const Dish& a, const Dish& b) {
+                return a.expires_at < b.expires_at;
+            }) - dishes.begin();
     }
 };
 
-class FavoriteToy : public IPlayStrategy {
-    std::string favorite_;
-
+class Freshest : public IFoodStrategy {
 public:
-    explicit FavoriteToy(std::string favorite) : favorite_(std::move(favorite)) {}
-
-    std::size_t choose(const std::vector<Toy>& available, int) override {
-        auto it = std::find_if(available.begin(), available.end(),
-            [this](const Toy& toy) { return toy.name == favorite_; });
-        return it == available.end() ? 0 : it - available.begin();
+    std::size_t choose(const std::vector<Dish>& dishes) const override {
+        return std::max_element(dishes.begin(), dishes.end(),
+            [](const Dish& a, const Dish& b) {
+                return a.prepared_at < b.prepared_at;
+            }) - dishes.begin();
     }
 };
 
-class ToysInOrder : public IPlayStrategy {
-    std::size_t next_ = 0;
-
+class Tastiest : public IFoodStrategy {
 public:
-    std::size_t choose(const std::vector<Toy>& available, int) override {
-        const std::size_t index = next_ % available.size();
-        next_ = (index + 1) % available.size();
-        return index;
+    std::size_t choose(const std::vector<Dish>& dishes) const override {
+        return std::max_element(dishes.begin(), dishes.end(),
+            [](const Dish& a, const Dish& b) {
+                return a.taste < b.taste;
+            }) - dishes.begin();
     }
 };
 
 class Cat {
     std::string name_;
-    int position_;
-    std::unique_ptr<IPlayStrategy> strategy_;
+    std::unique_ptr<IFoodStrategy> strategy_;
 
 public:
-    Cat(std::string name, int position, std::unique_ptr<IPlayStrategy> strategy)
-        : name_(std::move(name)), position_(position) {
+    Cat(std::string name, std::unique_ptr<IFoodStrategy> strategy)
+        : name_(std::move(name)) {
         set_strategy(std::move(strategy));
     }
 
-    void set_strategy(std::unique_ptr<IPlayStrategy> strategy) {
-        if (!strategy) throw std::invalid_argument("Нужна стратегия игры");
+    void set_strategy(std::unique_ptr<IFoodStrategy> strategy) {
+        if (!strategy) throw std::invalid_argument("Нужна стратегия выбора еды");
         strategy_ = std::move(strategy);
     }
 
-    void play(const std::vector<Toy>& available) {
-        if (available.empty()) throw std::invalid_argument("Нет игрушек");
-        const auto index = strategy_->choose(available, position_);
-        print_choice(name_, available.at(index));
+    void eat(std::vector<Dish>& dishes, int now) {
+        remove_expired(dishes, now);
+        if (dishes.empty()) {
+            std::cout << name_ << ": есть нечего\n";
+            return;
+        }
+        const auto index = strategy_->choose(dishes);
+        eat_dish(name_, dishes, index);
     }
 };
 
 int main() {
-    Cat cat("Плюша", 4, std::make_unique<NearestToy>());
-    cat.play(toys);
-    cat.set_strategy(std::make_unique<FavoriteToy>("Мышка"));
-    cat.play(toys);
-    cat.set_strategy(std::make_unique<ToysInOrder>());
-    for (int i = 0; i < 4; ++i) cat.play(toys);
+    auto dishes = make_menu();
+    const int now = 12;
+    Cat cat("Плюша", std::make_unique<ExpiresSoonest>());
+    std::cout << "Выбор: раньше испортится\n";
+    cat.eat(dishes, now);
+    cat.set_strategy(std::make_unique<Freshest>());
+    std::cout << "Выбор: самое свежее\n";
+    cat.eat(dishes, now);
+    cat.set_strategy(std::make_unique<Tastiest>());
+    std::cout << "Выбор: самое вкусное\n";
+    cat.eat(dishes, now);
+    cat.eat(dishes, now);
+    return 0;
 }

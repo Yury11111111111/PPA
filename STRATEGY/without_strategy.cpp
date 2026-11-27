@@ -1,54 +1,61 @@
-#include "toys.h"
+#include "food.h"
+#include <utility>
 
-enum class PlayMode { Nearest, Favorite, InOrder };
+enum class FoodMode { ExpiresSoonest, Freshest, Tastiest };
 
 class Cat {
     std::string name_;
-    int position_;
-    PlayMode mode_ = PlayMode::Nearest;
-    std::string favorite_;
-    std::size_t next_ = 0;
+    FoodMode mode_;
 
 public:
-    Cat(std::string name, int position) : name_(name), position_(position) {}
+    Cat(std::string name, FoodMode mode)
+        : name_(std::move(name)), mode_(mode) {}
 
-    void set_mode(PlayMode mode, std::string favorite = "") {
-        mode_ = mode;
-        favorite_ = favorite;
-        next_ = 0;
-    }
+    void set_mode(FoodMode mode) { mode_ = mode; }
 
-    void play(const std::vector<Toy>& available) {
-        if (available.empty()) throw std::invalid_argument("Нет игрушек");
+    void eat(std::vector<Dish>& dishes, int now) {
+        remove_expired(dishes, now);
+        if (dishes.empty()) {
+            std::cout << name_ << ": есть нечего\n";
+            return;
+        }
         std::size_t index = 0;
         switch (mode_) {
-            case PlayMode::Nearest:
-                index = std::min_element(available.begin(), available.end(),
-                    [this](const Toy& a, const Toy& b) {
-                        return std::abs(a.position - position_) <
-                               std::abs(b.position - position_);
-                    }) - available.begin();
+            case FoodMode::ExpiresSoonest:
+                index = std::min_element(dishes.begin(), dishes.end(),
+                    [](const Dish& a, const Dish& b) {
+                        return a.expires_at < b.expires_at;
+                    }) - dishes.begin();
                 break;
-            case PlayMode::Favorite: {
-                auto it = std::find_if(available.begin(), available.end(),
-                    [this](const Toy& toy) { return toy.name == favorite_; });
-                if (it != available.end()) index = it - available.begin();
+            case FoodMode::Freshest:
+                index = std::max_element(dishes.begin(), dishes.end(),
+                    [](const Dish& a, const Dish& b) {
+                        return a.prepared_at < b.prepared_at;
+                    }) - dishes.begin();
                 break;
-            }
-            case PlayMode::InOrder:
-                index = next_ % available.size();
-                next_ = (index + 1) % available.size();
+            case FoodMode::Tastiest:
+                index = std::max_element(dishes.begin(), dishes.end(),
+                    [](const Dish& a, const Dish& b) {
+                        return a.taste < b.taste;
+                    }) - dishes.begin();
                 break;
         }
-        print_choice(name_, available[index]);
+        eat_dish(name_, dishes, index);
     }
 };
 
 int main() {
-    Cat cat("Плюша", 4);
-    cat.play(toys);
-    cat.set_mode(PlayMode::Favorite, "Мышка");
-    cat.play(toys);
-    cat.set_mode(PlayMode::InOrder);
-    for (int i = 0; i < 4; ++i) cat.play(toys);
+    auto dishes = make_menu();
+    const int now = 12;
+    Cat cat("Плюша", FoodMode::ExpiresSoonest);
+    std::cout << "Выбор: раньше испортится\n";
+    cat.eat(dishes, now);
+    cat.set_mode(FoodMode::Freshest);
+    std::cout << "Выбор: самое свежее\n";
+    cat.eat(dishes, now);
+    cat.set_mode(FoodMode::Tastiest);
+    std::cout << "Выбор: самое вкусное\n";
+    cat.eat(dishes, now);
+    cat.eat(dishes, now);
+    return 0;
 }
