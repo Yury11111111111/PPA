@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -10,14 +11,35 @@ struct Dish {
     int prepared_at;
     int expires_at;
     int taste;
+    std::string ingredient;
+    bool is_treat;
 };
+
+inline constexpr int meal_hours = 4;
 
 inline std::vector<Dish> make_menu() {
     return {
-        {"Паштет", 7, 13, 6},
-        {"Индейка", 9, 20, 8},
-        {"Лосось", 8, 18, 10},
-        {"Вчерашний паштет", 1, 8, 10}
+        {"Паштет", 7, 13, 6, "курица", false},
+        {"Индейка", 9, 20, 8, "индейка", false},
+        {"Лосось", 8, 18, 10, "рыба", true},
+        {"Вчерашний паштет", 1, 8, 10, "курица", false}
+    };
+}
+
+inline std::vector<Dish> make_lunch_menu(int now) {
+    return {
+        {"Свежая курица", now, now + 30, 8, "курица", false},
+        {"Куриный паштет", now - 1, now + 20, 9, "курица", false},
+        {"Индейка", now - 2, now + 30, 7, "индейка", false}
+    };
+}
+
+inline std::vector<Dish> make_dinner_menu(int now) {
+    return {
+        {"Рыбное лакомство", now, now + 30, 10, "рыба", true},
+        {"Куриное лакомство", now, now + 30, 9, "курица", true},
+        {"Лакомство из индейки", now, now + 30, 8, "индейка", true},
+        {"Обычный паштет", now, now + 30, 5, "курица", false}
     };
 }
 
@@ -44,7 +66,7 @@ inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
                      std::size_t index, int& now) {
     std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
-    now += 4;
+    now += meal_hours;
     std::cout << "На еду ушло 4 часа. Время: " << now << '\n';
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }

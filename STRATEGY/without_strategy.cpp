@@ -6,6 +6,8 @@ enum class FoodMode { ExpiresSoonest, Freshest, Tastiest };
 class Cat {
     std::string name_;
     FoodMode mode_;
+    std::vector<std::string> recent_;
+    int treats_in_row_ = 0;
 
 public:
     Cat(std::string name, FoodMode mode)
@@ -15,10 +17,57 @@ public:
 
     void set_mode(FoodMode mode) {
         mode_ = mode;
+        recent_.clear();
+        treats_in_row_ = 0;
         std::cout << name_ << ": поменял стратегию на " << mode_name() << "\n";
     }
 
 private:
+    std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int now) {
+        switch (mode_) {
+            case FoodMode::ExpiresSoonest: {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (dishes[i].expires_at <= now + meal_hours &&
+                (best == dishes.size() || dishes[i].expires_at < dishes[best].expires_at)) {
+                best = i;
+            }
+        }
+        if (best != dishes.size()) return best;
+        return std::max_element(dishes.begin(), dishes.end(),
+            [](const Dish& a, const Dish& b) { return a.taste < b.taste; }) - dishes.begin();
+            }
+            case FoodMode::Freshest: {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (std::find(recent_.begin(), recent_.end(), dishes[i].ingredient) == recent_.end() &&
+                (best == dishes.size() || dishes[i].prepared_at > dishes[best].prepared_at)) {
+                best = i;
+            }
+        }
+        if (best == dishes.size()) {
+            best = std::min_element(dishes.begin(), dishes.end(),
+                [](const Dish& a, const Dish& b) { return a.expires_at < b.expires_at; })
+                - dishes.begin();
+        }
+        recent_.push_back(dishes[best].ingredient);
+        if (recent_.size() > 2) recent_.erase(recent_.begin());
+        return best;
+            }
+            case FoodMode::Tastiest: {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (treats_in_row_ >= 2 && dishes[i].is_treat) continue;
+            if (best == dishes.size() || dishes[i].taste > dishes[best].taste) best = i;
+        }
+        if (best == dishes.size()) return std::nullopt;
+        treats_in_row_ = dishes[best].is_treat ? treats_in_row_ + 1 : 0;
+        return best;
+            }
+        }
+        return std::nullopt;
+    }
+
     const char* mode_name() const {
         switch (mode_) {
             case FoodMode::ExpiresSoonest: return "раньше испортится";
@@ -37,28 +86,12 @@ public:
             std::cout << name_ << ": есть нечего\n";
             return;
         }
-        std::size_t index = 0;
-        switch (mode_) {
-            case FoodMode::ExpiresSoonest:
-                index = std::min_element(dishes.begin(), dishes.end(),
-                    [](const Dish& a, const Dish& b) {
-                        return a.expires_at < b.expires_at;
-                    }) - dishes.begin();
-                break;
-            case FoodMode::Freshest:
-                index = std::max_element(dishes.begin(), dishes.end(),
-                    [](const Dish& a, const Dish& b) {
-                        return a.prepared_at < b.prepared_at;
-                    }) - dishes.begin();
-                break;
-            case FoodMode::Tastiest:
-                index = std::max_element(dishes.begin(), dishes.end(),
-                    [](const Dish& a, const Dish& b) {
-                        return a.taste < b.taste;
-                    }) - dishes.begin();
-                break;
+        const auto index = choose(dishes, now);
+        if (!index) {
+            std::cout << name_ << ": есть нечего\n";
+            return;
         }
-        eat_dish(name_, dishes, index, now);
+        eat_dish(name_, dishes, *index, now);
     }
 };
 
@@ -70,13 +103,15 @@ int main() {
     Cat cat("Крошик", FoodMode::ExpiresSoonest);
     cat.eat(dishes, now);
 
+    dishes = make_lunch_menu(now);
     std::cout << "\n=== Обед: ===\n";
     cat.set_mode(FoodMode::Freshest);
-    cat.eat(dishes, now);
+    for (int i = 0; i < 3; ++i) cat.eat(dishes, now);
 
+    dishes = make_dinner_menu(now);
     std::cout << "\n=== Ужин: ===\n";
     cat.set_mode(FoodMode::Tastiest);
-    cat.eat(dishes, now);
+    for (int i = 0; i < 4; ++i) cat.eat(dishes, now);
 
     std::cout << "\n=== Ночью: (еды уже нет) ===\n";
     cat.eat(dishes, now);

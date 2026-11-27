@@ -7,39 +7,64 @@ class IFoodStrategy {
 public:
     virtual ~IFoodStrategy() = default;
     virtual const char* name() const = 0;
-    virtual std::size_t choose(const std::vector<Dish>& dishes) const = 0;
+    virtual std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int now) = 0;
 };
 
 class ExpiresSoonest : public IFoodStrategy {
 public:
     const char* name() const override { return "раньше испортится"; }
-    std::size_t choose(const std::vector<Dish>& dishes) const override {
-        return std::min_element(dishes.begin(), dishes.end(),
-            [](const Dish& a, const Dish& b) {
-                return a.expires_at < b.expires_at;
-            }) - dishes.begin();
+    std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int now) override {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (dishes[i].expires_at <= now + meal_hours &&
+                (best == dishes.size() || dishes[i].expires_at < dishes[best].expires_at)) {
+                best = i;
+            }
+        }
+        if (best != dishes.size()) return best;
+        return std::max_element(dishes.begin(), dishes.end(),
+            [](const Dish& a, const Dish& b) { return a.taste < b.taste; }) - dishes.begin();
     }
 };
 
 class Freshest : public IFoodStrategy {
+    std::vector<std::string> recent_;
+
 public:
     const char* name() const override { return "самое свежее"; }
-    std::size_t choose(const std::vector<Dish>& dishes) const override {
-        return std::max_element(dishes.begin(), dishes.end(),
-            [](const Dish& a, const Dish& b) {
-                return a.prepared_at < b.prepared_at;
-            }) - dishes.begin();
+    std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int) override {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (std::find(recent_.begin(), recent_.end(), dishes[i].ingredient) == recent_.end() &&
+                (best == dishes.size() || dishes[i].prepared_at > dishes[best].prepared_at)) {
+                best = i;
+            }
+        }
+        if (best == dishes.size()) {
+            best = std::min_element(dishes.begin(), dishes.end(),
+                [](const Dish& a, const Dish& b) { return a.expires_at < b.expires_at; })
+                - dishes.begin();
+        }
+        recent_.push_back(dishes[best].ingredient);
+        if (recent_.size() > 2) recent_.erase(recent_.begin());
+        return best;
     }
 };
 
 class Tastiest : public IFoodStrategy {
+    int treats_in_row_ = 0;
+
 public:
     const char* name() const override { return "самое вкусное"; }
-    std::size_t choose(const std::vector<Dish>& dishes) const override {
-        return std::max_element(dishes.begin(), dishes.end(),
-            [](const Dish& a, const Dish& b) {
-                return a.taste < b.taste;
-            }) - dishes.begin();
+    std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int) override {
+        std::size_t best = dishes.size();
+        for (std::size_t i = 0; i < dishes.size(); ++i) {
+            if (treats_in_row_ >= 2 && dishes[i].is_treat) continue;
+            if (best == dishes.size() || dishes[i].taste > dishes[best].taste) best = i;
+        }
+        if (best == dishes.size()) return std::nullopt;
+        treats_in_row_ = dishes[best].is_treat ? treats_in_row_ + 1 : 0;
+        return best;
     }
 };
 
@@ -68,8 +93,12 @@ public:
             std::cout << name_ << ": есть нечего\n";
             return;
         }
-        const auto index = strategy_->choose(dishes);
-        eat_dish(name_, dishes, index, now);
+        const auto index = strategy_->choose(dishes, now);
+        if (!index) {
+            std::cout << name_ << ": есть нечего\n";
+            return;
+        }
+        eat_dish(name_, dishes, *index, now);
     }
 };
 
@@ -81,13 +110,15 @@ int main() {
     Cat cat("Крошик", std::make_unique<ExpiresSoonest>());
     cat.eat(dishes, now);
 
+    dishes = make_lunch_menu(now);
     std::cout << "\n=== Обед: ===\n";
     cat.set_strategy(std::make_unique<Freshest>());
-    cat.eat(dishes, now);
+    for (int i = 0; i < 3; ++i) cat.eat(dishes, now);
 
+    dishes = make_dinner_menu(now);
     std::cout << "\n=== Ужин: ===\n";
     cat.set_strategy(std::make_unique<Tastiest>());
-    cat.eat(dishes, now);
+    for (int i = 0; i < 4; ++i) cat.eat(dishes, now);
 
     std::cout << "\n=== Ночью: (еды уже нет) ===\n";
     cat.eat(dishes, now);
