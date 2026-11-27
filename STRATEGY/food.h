@@ -15,7 +15,10 @@ struct Dish {
     bool is_treat;
 };
 
-inline constexpr int meal_hours = 4;
+inline constexpr int meal_hours = 2;
+inline constexpr int breakfast_hour = 9;
+inline constexpr int lunch_hour = 13;
+inline constexpr int dinner_hour = 19;
 
 inline std::vector<Dish> make_menu() {
     return {
@@ -67,6 +70,6 @@ inline void eat_dish(const std::string& cat, std::vector<Dish>& dishes,
     std::cout << cat << " скушал: " << dishes.at(index).name << '\n';
     dishes.erase(dishes.begin() + index);
     now += meal_hours;
-    std::cout << "На еду ушло 4 часа. Время: " << now << '\n';
+    std::cout << "На еду ушло " << meal_hours << " часа. Время: " << now << '\n';
     std::cout << "Осталось блюд: " << dishes.size() << '\n';
 }

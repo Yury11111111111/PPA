@@ -3,22 +3,22 @@
 
 enum class FoodMode {
     /*
-        среди блюд, которые испортятся к следующему приему пищи (now + meal_hours), выбирает самое срочное.
+        среди блюд, которые испортятся в ближайшие meal_hours часов (now + meal_hours), выбирает самое срочное.
         Если срочных блюд нет, выбирает самое вкусное
     */
-    ExpiresSoonest,
+    UrgentFirst,
     /*
         выбирает самое свежее среди ингредиентов, которых не было в последних двух выборах этого режима.
         Если все ингредиенты недавно встречались, выбирает блюдо с ближайшим сроком годности.
         История хранится внутри стратегии.
     */
-    Freshest,
+    FreshAndVaried,
     /*
         выбирает максимальную оценку вкуса, но после двух лакомств подряд выбирает только обычное блюдо.
         Если обычных блюд нет, отказывается от выбора.
         Обычная еда сбрасывает счетчик.
     */
-    Tastiest
+    TreatLimited
 };
 
 class Cat {
@@ -43,7 +43,7 @@ public:
 private:
     std::optional<std::size_t> choose(const std::vector<Dish>& dishes, int now) {
         switch (mode_) {
-            case FoodMode::ExpiresSoonest: {
+            case FoodMode::UrgentFirst: {
                 std::size_t best = dishes.size();
                 for (std::size_t i = 0; i < dishes.size(); ++i) {
                     if (dishes[i].expires_at <= now + meal_hours &&
@@ -55,7 +55,7 @@ private:
                 return std::max_element(dishes.begin(), dishes.end(),
                     [](const Dish& a, const Dish& b) { return a.taste < b.taste; }) - dishes.begin();
                     }
-            case FoodMode::Freshest: {
+            case FoodMode::FreshAndVaried: {
                 std::size_t best = dishes.size();
                 for (std::size_t i = 0; i < dishes.size(); ++i) {
                     if (std::find(recent_.begin(), recent_.end(), dishes[i].ingredient) == recent_.end() &&
@@ -72,7 +72,7 @@ private:
                 if (recent_.size() > 2) recent_.erase(recent_.begin());
                 return best;
             }
-            case FoodMode::Tastiest: {
+            case FoodMode::TreatLimited: {
                 std::size_t best = dishes.size();
                 for (std::size_t i = 0; i < dishes.size(); ++i) {
                     if (treats_in_row_ >= 2 && dishes[i].is_treat) continue;
@@ -88,9 +88,9 @@ private:
 
     const char* mode_name() const {
         switch (mode_) {
-            case FoodMode::ExpiresSoonest: return "раньше испортится";
-            case FoodMode::Freshest: return "самое свежее";
-            case FoodMode::Tastiest: return "самое вкусное";
+            case FoodMode::UrgentFirst: return "сначала срочное, иначе самое вкусное";
+            case FoodMode::FreshAndVaried: return "свежее с разнообразием ингредиентов";
+            case FoodMode::TreatLimited: return "вкусное с ограничением лакомств";
         }
         return "неизвестная";
     }
@@ -115,20 +115,22 @@ public:
 
 int main() {
     auto dishes = make_menu();
-    int now = 9;
+    int now = breakfast_hour;
 
     std::cout << "\n=== Завтрак: ===\n";
-    Cat cat("Крошик", FoodMode::ExpiresSoonest);
+    Cat cat("Крошик", FoodMode::UrgentFirst);
     cat.eat(dishes, now);
 
+    now = std::max(now, lunch_hour);
     dishes = make_lunch_menu(now);
     std::cout << "\n=== Обед: ===\n";
-    cat.set_mode(FoodMode::Freshest);
+    cat.set_mode(FoodMode::FreshAndVaried);
     for (int i = 0; i < 3; ++i) cat.eat(dishes, now);
 
+    now = std::max(now, dinner_hour);
     dishes = make_dinner_menu(now);
     std::cout << "\n=== Ужин: ===\n";
-    cat.set_mode(FoodMode::Tastiest);
+    cat.set_mode(FoodMode::TreatLimited);
     for (int i = 0; i < 4; ++i) cat.eat(dishes, now);
 
     std::cout << "\n=== Ночью: (еды уже нет) ===\n";
