@@ -6,11 +6,13 @@
 class IFoodStrategy {
 public:
     virtual ~IFoodStrategy() = default;
+    virtual const char* name() const = 0;
     virtual std::size_t choose(const std::vector<Dish>& dishes) const = 0;
 };
 
 class ExpiresSoonest : public IFoodStrategy {
 public:
+    const char* name() const override { return "раньше испортится"; }
     std::size_t choose(const std::vector<Dish>& dishes) const override {
         return std::min_element(dishes.begin(), dishes.end(),
             [](const Dish& a, const Dish& b) {
@@ -21,6 +23,7 @@ public:
 
 class Freshest : public IFoodStrategy {
 public:
+    const char* name() const override { return "самое свежее"; }
     std::size_t choose(const std::vector<Dish>& dishes) const override {
         return std::max_element(dishes.begin(), dishes.end(),
             [](const Dish& a, const Dish& b) {
@@ -31,6 +34,7 @@ public:
 
 class Tastiest : public IFoodStrategy {
 public:
+    const char* name() const override { return "самое вкусное"; }
     std::size_t choose(const std::vector<Dish>& dishes) const override {
         return std::max_element(dishes.begin(), dishes.end(),
             [](const Dish& a, const Dish& b) {
@@ -51,7 +55,10 @@ public:
 
     void set_strategy(std::unique_ptr<IFoodStrategy> strategy) {
         if (!strategy) throw std::invalid_argument("Нужна стратегия выбора еды");
+        const bool replacing = static_cast<bool>(strategy_);
         strategy_ = std::move(strategy);
+        std::cout << name_ << (replacing ? ": поменял стратегию на «" : ": выбираю по стратегии «")
+                  << strategy_->name() << "»\n";
     }
 
     void eat(std::vector<Dish>& dishes, int& now) {

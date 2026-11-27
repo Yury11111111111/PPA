@@ -9,9 +9,26 @@ class Cat {
 
 public:
     Cat(std::string name, FoodMode mode)
-        : name_(std::move(name)), mode_(mode) {}
+        : name_(std::move(name)), mode_(mode) {
+        std::cout << name_ << ": выбираю по стратегии «" << mode_name() << "»\n";
+    }
 
-    void set_mode(FoodMode mode) { mode_ = mode; }
+    void set_mode(FoodMode mode) {
+        mode_ = mode;
+        std::cout << name_ << ": поменял стратегию на «" << mode_name() << "»\n";
+    }
+
+private:
+    const char* mode_name() const {
+        switch (mode_) {
+            case FoodMode::ExpiresSoonest: return "раньше испортится";
+            case FoodMode::Freshest: return "самое свежее";
+            case FoodMode::Tastiest: return "самое вкусное";
+        }
+        return "неизвестная";
+    }
+
+public:
 
     void eat(std::vector<Dish>& dishes, int& now) {
         print_table(name_, dishes, now);
